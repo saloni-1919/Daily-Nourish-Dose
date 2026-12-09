@@ -1,0 +1,16 @@
+// Rounded reference estimates per 100 g of edible food; not brand-specific measurements.
+// Reference: USDA FoodData Central, https://fdc.nal.usda.gov/
+const rows = [
+['Apple, raw','Fruit',52,.3,13.8,.2,2.4],['Banana, raw','Fruit',89,1.1,22.8,.3,2.6],['Orange, raw','Fruit',47,.9,11.8,.1,2.4],['Strawberries, raw','Fruit',32,.7,7.7,.3,2],['Blueberries, raw','Fruit',57,.7,14.5,.3,2.4],['Avocado, raw','Fruit',160,2,8.5,14.7,6.7],['Broccoli, raw','Vegetables',34,2.8,6.6,.4,2.6],['Carrot, raw','Vegetables',41,.9,9.6,.2,2.8],['Spinach, raw','Vegetables',23,2.9,3.6,.4,2.2],['Tomato, raw','Vegetables',18,.9,3.9,.2,1.2],['Cucumber, raw','Vegetables',15,.7,3.6,.1,.5],['Potato, baked with skin','Vegetables',93,2.5,21.2,.1,2.2],['Cauliflower, raw','Vegetables',25,1.9,5,.3,2],['White rice, cooked','Grains',130,2.7,28.2,.3,.4],['Brown rice, cooked','Grains',123,2.7,25.6,1,1.6],['Oats, dry','Grains',379,13.2,67.7,6.5,10.1],['Quinoa, cooked','Grains',120,4.4,21.3,1.9,2.8],['Whole wheat bread','Grains',247,13,41,3.4,7],['Pasta, cooked','Grains',158,5.8,30.9,.9,1.8],['Lentils, cooked','Protein',116,9,20.1,.4,7.9],['Chickpeas, cooked','Protein',164,8.9,27.4,2.6,7.6],['Black beans, cooked','Protein',132,8.9,23.7,.5,8.7],['Tofu, firm','Protein',144,17.3,2.8,8.7,2.3],['Egg, hard-boiled','Protein',155,12.6,1.1,10.6,0],['Chicken breast, roasted','Protein',165,31,0,3.6,0],['Almonds','Nuts & seeds',579,21.2,21.6,49.9,12.5],['Peanuts, raw','Nuts & seeds',567,25.8,16.1,49.2,8.5],['Chia seeds','Nuts & seeds',486,16.5,42.1,30.7,34.4],['Milk, whole','Dairy',61,3.2,4.8,3.3,0],['Yogurt, plain whole milk','Dairy',61,3.5,4.7,3.3,0],['Greek yogurt, plain nonfat','Dairy',59,10.2,3.6,.4,0],['Cheddar cheese','Dairy',403,24.9,1.3,33.1,0],['Olive oil','Other',884,0,0,100,0],['Butter','Other',717,.9,.1,81.1,0]
+];
+export const nutrients=['calories','protein','carbs','fat','fiber'];
+export const foods=rows.map(([name,category,calories,protein,carbs,fat,fiber],i)=>({id:`food-${i}`,name,category,calories,protein,carbs,fat,fiber}));
+export const meals=['Breakfast','Lunch','Dinner','Snacks'];
+export const dayKey=(date=new Date())=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+export function previousDays(date,count=7){const [y,m,d]=date.split('-').map(Number);return Array.from({length:count},(_,i)=>dayKey(new Date(y,m-1,d-count+1+i)));}
+export const amount=(food,grams)=>Object.fromEntries(nutrients.map(k=>[k,food[k]*grams/100]));
+export const totals=entries=>entries.reduce((acc,e)=>{const n=amount(e.food,e.grams);nutrients.forEach(k=>acc[k]+=n[k]);return acc;},Object.fromEntries(nutrients.map(k=>[k,0])));
+export const validFood=f=>typeof f?.name==='string'&&f.name.trim().length>0&&nutrients.every(k=>Number.isFinite(f[k])&&f[k]>=0);
+export const validGrams=g=>Number.isFinite(g)&&g>0&&g<=10000;
+const cell=v=>'"'+String(v).replace(/^[=+\-@\t\r\n]/,"'$&").replaceAll('"','""')+'"';
+export function csv(entries){return [['Date','Meal','Food','Grams','Calories (kcal)','Protein (g)','Carbs (g)','Fat (g)','Fiber (g)'],...entries.map(e=>[e.date,e.meal,e.food.name,e.grams,...nutrients.map(k=>amount(e.food,e.grams)[k].toFixed(2))])].map(row=>row.map(cell).join(',')).join('\r\n');}
